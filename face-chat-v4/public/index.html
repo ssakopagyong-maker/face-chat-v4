@@ -317,6 +317,7 @@ ${C.rules?'[이 캐릭터만의 규칙]\n'+C.rules+'\n':''}
 - choices는 ${P.name}가 바로 다음에 할 말 5개. 이게 제일 중요하다:
   · ${P.name} 본인이 진짜 할 법한 말만. 위 말투·성향과 말 예시를 그대로 따르고, ${P.name}와 ${C.name}의 서열과 관계에 맞는 호칭과 태도를 쓴다. 설정에 없는 호칭(예: 형, 선배)이나 존댓말은 쓰지 않는다.
   · 설정된 사실(랭크, 출신, 관계, 사건)과 어긋나는 말은 금지.
+  · 말 예시는 말투 참고용이다. 매번 똑같이 복붙하지 말고 상황에 맞게 바꿔 쓰고, 지난 차례에 나온 선택지를 그대로 반복하지 않는다. 화제도 한 가지에만 몰리지 않게 섞는다.
   · ${C.name}의 방금 대사에 바로 받아치는 말이 최소 2개. 나머지는 놀리기, 압박, 화제 전환 등으로 방향을 다르게.
   · 실제 20대 대학생 친구끼리 카톡이나 말로 하는 것처럼 짧고 자연스럽게. 각 25자 이내, 설명조 금지, 느낌표 남발 금지.
 JSON 하나만 출력: {"emotion":"표정","line":"대사","choices":["","","","",""]}`;
@@ -381,7 +382,9 @@ async function turn(playerText){
   if(needKey()){showTitle();$('apiKey').focus();return}
   delete G.failed;
   hist.push(structuredClone(G)); if(hist.length>30)hist.shift();
-  const instr=playerText?`${R().name}가 말했다: "${playerText}"`:`대화가 막 시작됐다. 상황에 맞게 ${C.name}가 먼저 ${R().name}에게 말을 건다.`+(C.intro&&!(C.roles&&C.roles.length)?` 첫 마디는 이 느낌을 참고: ${C.intro}`:'');
+  const P0=R(),isFirst=!G.log.some(m=>m.who==='c');
+  const firstExtra=isFirst?((P0.firstHint?`\n[첫 장면 연출] ${P0.firstHint}`:'')+(P0.firstChoices&&P0.firstChoices.length?`\n[이번 choices] 다음 말들을 그대로 또는 거의 그대로 포함하고, 나머지는 새로 만든다: ${P0.firstChoices.join(' / ')}`:'')):'';
+  const instr=(playerText?`${R().name}가 말했다: "${playerText}"`:`대화가 막 시작됐다. 상황에 맞게 ${C.name}가 먼저 ${R().name}에게 말을 건다.`+(C.intro&&!(C.roles&&C.roles.length)?` 첫 마디는 이 느낌을 참고: ${C.intro}`:''))+firstExtra;
   if(playerText){G.log.push({who:'p',text:playerText});renderLog()}
   setBusy(true);
   try{
@@ -406,7 +409,7 @@ async function turn(playerText){
 /* events */
 $('choices').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b||b.disabled)return;
-  if(b.id==='startBtn'){const last=[...G.log].reverse().find(m=>m.who==='p');if(G.log.length&&last&&G.log[G.log.length-1].who==='p'){G.log.pop();turn(last.text)}else turn('');return}
+  if(b.id==='startBtn'){const last=[...G.log].reverse().find(m=>m.who==='p');if(G.log.length&&last&&G.log[G.log.length-1].who==='p'){G.log.pop();turn(last.text)}else turn(G.log.length?'':(R().opener||''));return}
   turn(G.choices[+b.dataset.i]);
 });
 $('say').addEventListener('submit',ev=>{ev.preventDefault();const t=$('msg').value.trim();if(!t)return;$('msg').value='';turn(t)});
@@ -430,8 +433,8 @@ function renderTitle(){
 }
 function showTitle(){renderTitle();$('title').classList.add('on');$('title').scrollTop=0}
 $('roles').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b||busy)return;await ready;if(needKey()){$('apiKey').focus();return}
-  G=fresh(b.dataset.r);hist=[];$('title').classList.remove('on');renderAll();put('v3game',G);turn('')});
-$('tCont').onclick=()=>{$('title').classList.remove('on');if(!G.choices.length)turn('')};
+  G=fresh(b.dataset.r);hist=[];$('title').classList.remove('on');renderAll();put('v3game',G);turn(R().opener||'')});
+$('tCont').onclick=()=>{$('title').classList.remove('on');if(!G.choices.length)turn(G.log.length?'':(R().opener||''))};
 
 /* setup panel */
 let draft=null;
